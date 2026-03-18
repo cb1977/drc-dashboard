@@ -1130,7 +1130,7 @@ new Chart(document.getElementById('ctypeLethalChart'),{
   window.setCTChk = function(mineral){
     ctChkMineral = mineral;
     ['Cassiterite','Coltan','Wolframite'].forEach(m=>{
-      const id = 'ctchk-'+m.toLowerCase().replace('wolframite','wolf');
+      const id = 'ctchk-'+m.toLowerCase().replace('cassiterite','cass').replace('wolframite','wolf');
       const el = document.getElementById(id);
       if(el) el.className = 'ctrl-btn' + (m===mineral?' actb':'');
     });
@@ -1337,6 +1337,7 @@ new Chart(document.getElementById('bgrChart'),{
     document.getElementById('ddv-events').className='ctrl-btn'+(mode==='events'?' actb':'');
     document.getElementById('ddv-deaths').className='ctrl-btn'+(mode==='deaths'?' actb':'');
     buildDDCoverageChart();
+    updateDDProvinceChart(mode);
   };
   buildDDCoverageChart();
 
@@ -1415,7 +1416,7 @@ new Chart(document.getElementById('bgrChart'),{
   });
 
   // ── Chart 3: Province scatter (iTSCi coverage vs violence) ──
-  new Chart(document.getElementById('ddProvinceChart'),{
+  let ddProvChart = new Chart(document.getElementById('ddProvinceChart'),{
     type:'bubble',
     data:{
       datasets:[{
@@ -1460,6 +1461,20 @@ new Chart(document.getElementById('bgrChart'),{
       }
     }
   });
+
+  function updateDDProvinceChart(mode){
+    if(!ddProvChart) return;
+    const useDeaths = mode==='deaths';
+    ddProvChart.data.datasets[0].data = DD_PROVINCES.map(p=>({
+      x: p.itsci,
+      y: useDeaths ? p.deaths : p.events,
+      r: Math.max(7, Math.min(28, (useDeaths ? p.deaths : p.events) / (useDeaths ? 300 : 120))),
+      label: p.name,
+      deaths: p.deaths
+    }));
+    ddProvChart.options.scales.y.title.text = useDeaths ? 'RL fatalities (2018–22)' : 'RL events (2018–22)';
+    ddProvChart.update();
+  }
 
   // Add province labels to bubble chart via plugin workaround
   // (ChartJS doesn't natively label bubbles; we use a custom plugin)
@@ -1769,7 +1784,12 @@ function initLeafletMap(){
   else{
     const s=document.createElement('script');
     s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-    s.onload=_buildMap;document.head.appendChild(s);
+    s.onload=_buildMap;
+    s.onerror=function(){
+      const el=document.getElementById('leaflet-map');
+      if(el) el.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:13px;">⚠ Map could not load — check your internet connection and reload the page.</div>';
+    };
+    document.head.appendChild(s);
   }
 }
 
